@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  password  String
+  documents Document[]
+  createdAt DateTime   @default(now())
+}
+
+model Document {
+  id        String        @id @default(uuid())
+  title     String
+  status    String        @default("In Progress")
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks    Chunk[]
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+
+  @@index([userId])
+}
+
+model Chunk {
+  id         String                     @id @default(uuid())
+  content    String
+  documentId String
+  document   Document                   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  embedding  Unsupported("vector(3072)")?
+  createdAt  DateTime                   @default(now())
+
+  @@index([documentId])
+}
+
+
+model ChatMessage {
+  id         String   @id @default(uuid())
+  role       String // "user" | "assistant"
+  content    String
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([documentId])
+}
